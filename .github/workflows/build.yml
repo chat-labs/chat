@@ -1,12 +1,8 @@
-# The release binaries (`just dist`), built twice from the same commit on two different systems in
-# two different folders, each binary in a job of its own so they build at once, which must give
-# the same bytes: anyone can check a published release against the source only because the build
-# is reproducible. The binaries are kept as artifacts, unsigned: chat's updater installs only what
-# the release key signed, which the Publish workflow does with the first build's, once an admin
-# approves.
+# Builds each release binary twice from one commit, on different OS versions and paths, and compares
+# the SHA-256 sums. Artifacts are unsigned; the Publish workflow signs the first build.
 #
-# Rust comes from rust-toolchain.toml; zig and cargo-zigbuild are pinned here. A release built
-# with others won't match what this builds, so they change together.
+# Toolchain versions affect the output bytes. Rust is pinned in rust-toolchain.toml, zig and
+# cargo-zigbuild here and in release.yml; update them together.
 name: Build
 
 on:
@@ -42,13 +38,13 @@ env:
 
 jobs:
   dist:
-    name: ${{ matrix.binary }} (${{ matrix.os }}, ${{ matrix.folder }})
+    name: Build ${{ matrix.binary }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
       matrix:
         build: [first, second]
-        # The justfile's binaries.
+        # Must match `binaries` in the justfile.
         binary: [chat-linux-x86_64, chat-windows-x86_64.exe, chat-macos-aarch64, chat-macos-x86_64]
         include:
           - build: first
@@ -72,7 +68,7 @@ jobs:
       - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
           tool: just@${{ env.JUST_VERSION }},cargo-zigbuild@${{ env.ZIGBUILD_VERSION }}
-      # No cache: each build starts from nothing, as one checking a release would.
+      # No cache: reproducibility requires a clean build.
       - run: just _dist-build "$BINARY"
         env:
           BINARY: ${{ matrix.binary }}
@@ -84,7 +80,7 @@ jobs:
           if-no-files-found: error
 
   reproducible:
-    name: The same bytes both times
+    name: Compare checksums
     needs: dist
     runs-on: ubuntu-latest
     steps:
@@ -98,24 +94,25 @@ jobs:
           pattern: second-*
           path: second
           merge-multiple: true
-      - run: |
+      - name: Compare SHA-256 sums
+        run: |
           (cd first && sha256sum -- *) > first.sums
           (cd second && sha256sum -- *) > second.sums
           {
-            echo '### Release binaries of this commit (unsigned)'
+            echo '### Unsigned binaries (SHA-256)'
             echo '```'
             cat first.sums
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if ! diff first.sums second.sums; then
-            echo "::error::two builds of the same commit differ - the build isn't reproducible"
+            echo "::error::build is not reproducible: checksums differ"
             exit 1
           fi
 
-  # The Mac builds are cross-built against macos-sdk/'s stubs, so only a Mac shows the frameworks
-  # they name load. Intel's runs under Rosetta.
+  # Binaries are cross-linked against the stubs in macos-sdk/; framework loading is only testable on
+  # macOS. x86_64 runs under Rosetta.
   macos:
-    name: The Mac builds start on a Mac
+    name: Smoke test macOS binaries
     needs: dist
     runs-on: macos-latest
     steps:
@@ -123,12 +120,14 @@ jobs:
         with:
           pattern: first-chat-macos-*
           merge-multiple: true
-      - run: |
+      - name: Run binaries
+        run: |
           chmod +x chat-macos-aarch64 chat-macos-x86_64
           ./chat-macos-aarch64 --version
           arch -x86_64 ./chat-macos-x86_64 --version
-      # A release appends its list of builds after each binary's code signature.
-      - run: |
+      # Releases append a build list after the code signature.
+      - name: Run binaries with appended build list
+        run: |
           for f in chat-macos-aarch64 chat-macos-x86_64; do printf 'chat v0\n%08dCHATBLD1' 8 >> "$f"; done
           ./chat-macos-aarch64 --version
           arch -x86_64 ./chat-macos-x86_64 --version

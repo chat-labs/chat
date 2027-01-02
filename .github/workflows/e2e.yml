@@ -1,7 +1,5 @@
-# End to end: real processes in one room, driven over the JSON interface (chat-core/tests/interop).
-# Every pull request runs the loopback suites twice: between two chat-json, and between chat-json
-# and chat itself (`chat --json`, the binary that's released, sandbox and all). Each night adds the
-# long rekey run and two rooms meeting over the live Tor network.
+# Interop tests between separate processes over the JSON interface (chat-core/tests/interop).
+# Loopback suites run on each pull request and push; rekey and Tor tests run nightly.
 name: E2E
 
 on:
@@ -22,22 +20,21 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  # The sandbox lets chat write its temporary files in XDG_RUNTIME_DIR when there is one; the tests
-  # make theirs in TMPDIR, so both go there.
+  # Unset so that chat's sandbox uses TMPDIR, where the tests create their files.
   XDG_RUNTIME_DIR: ""
 
 jobs:
   loopback:
-    name: Loopback (${{ matrix.name }})
+    name: Loopback interop (${{ matrix.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: chat-json and chat-json
+          - name: chat-json, chat-json
             peer: ../target/debug/chat-json
-          - name: chat-json and chat
+          - name: chat-json, chat
             peer: ../target/debug/chat --json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,21 +46,21 @@ jobs:
         with:
           tool: just@1.60.0
       - run: cargo build --locked --bin chat-json --bin chat
-      - name: Handshakes, messages, DMs, replies, leaving
+      - name: Test handshake and messaging
         run: just core::interop 4 "$PEER"
         env:
           PEER: ${{ matrix.peer }}
-      - name: Files both ways
+      - name: Test file transfer
         run: just core::interop-files "$PEER"
         env:
           PEER: ${{ matrix.peer }}
-      - name: Moving the room
+      - name: Test room move
         run: just core::interop-move "$PEER"
         env:
           PEER: ${{ matrix.peer }}
 
   nightly:
-    name: Rekeys and Tor
+    name: Rekey and Tor interop
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -77,7 +74,7 @@ jobs:
         with:
           tool: just@1.60.0
       - run: cargo build --locked --bin chat-json --bin chat
-      - name: Four minutes of rekeys every 30 s, chat-json and chat
+      - name: Test rekeying (240 s)
         run: just core::interop-rekey 240 "../target/debug/chat --json"
-      - name: Two rooms meeting over the live Tor network
+      - name: Test Tor connectivity
         run: just core::tor-pair

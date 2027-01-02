@@ -1,5 +1,4 @@
-# Known vulnerabilities (the RustSec advisory database) in what Cargo.lock builds: when the
-# dependencies change, and each day, since advisories come out for what's already in it.
+# Checks Cargo.lock against the RustSec advisory database on dependency changes and daily.
 name: Audit
 
 on:
@@ -24,7 +23,7 @@ permissions:
 
 jobs:
   audit:
-    name: RustSec advisories
+    name: Audit dependencies
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,5 +32,5 @@ jobs:
       - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
           tool: cargo-audit
-      # Vulnerabilities fail it; unmaintained and yanked crates are warnings, shown in the log.
+      # Fails on vulnerabilities; unmaintained and yanked crates only warn.
       - run: cargo audit

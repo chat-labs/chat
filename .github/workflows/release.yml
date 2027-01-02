@@ -1,8 +1,5 @@
-# A release of chat is built, signed and published by the Publish workflow, once an admin
-# approves it. This checks each one once it's out, as anyone could: its SHA256SUMS signed with a
-# key in keys/ as that version's, every binary matching it, and the binaries built again from the
-# tag giving the same bytes (apart from the list of builds signed into each). chat-core's releases,
-# tagged chat-core-vVERSION, have no binaries to check.
+# Verifies a published chat release: the SHA256SUMS signature, the binary checksums, and a rebuild
+# from the tag. chat-core releases (chat-core-vVERSION) have no binaries and are skipped.
 name: Release
 
 on:
@@ -11,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: The release to check, as its tag (vVERSION)
+        description: Release tag (vVERSION)
         required: true
-  # From the Publish workflow, whose releases don't start this by themselves.
+  # Called by publish.yml: releases created with GITHUB_TOKEN do not trigger this workflow.
   workflow_call:
     inputs:
       version:
@@ -26,20 +23,20 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   VERSION: ${{ github.event.release.tag_name || inputs.version }}
-  # As in build.yml, which these must match.
+  # Must match build.yml.
   ZIG_VERSION: 0.17.1
   ZIGBUILD_VERSION: 0.25.1
   JUST_VERSION: 1.60.0
 
 jobs:
   verify:
-    name: Signed, and the binaries match
+    name: Verify signature and checksums
     if: github.repository == 'chat-labs/chat' && startsWith(github.event.release.tag_name || inputs.version, 'v')
     runs-on: ubuntu-latest
     steps:
-      - name: A release tag
+      - name: Validate tag format
         run: echo "$VERSION" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?'
-      # The keys as the release had them.
+      # Uses the public keys in keys/ at the tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.VERSION }}
@@ -51,12 +48,12 @@ jobs:
       - run: just verify "$VERSION"
 
   reproduce:
-    name: Built again from the tag, the same
+    name: Verify reproducible build
     if: github.repository == 'chat-labs/chat' && startsWith(github.event.release.tag_name || inputs.version, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - name: A release tag
+      - name: Validate tag format
         run: echo "$VERSION" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
