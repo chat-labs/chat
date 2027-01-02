@@ -27,8 +27,8 @@ env:
   CARGO_TERM_COLOR: always
   VERSION: ${{ github.event.release.tag_name || inputs.version }}
   # As in build.yml, which these must match.
-  ZIG_VERSION: 0.16.0
-  ZIGBUILD_VERSION: 0.24.1
+  ZIG_VERSION: 0.17.1
+  ZIGBUILD_VERSION: 0.25.1
   JUST_VERSION: 1.60.0
 
 jobs:

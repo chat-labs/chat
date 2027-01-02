@@ -494,11 +494,11 @@ impl Dht {
             return true;
         }
         let mut hit = None;
-        for fam in 0..2 {
-            if !self.lk[fam].active {
+        for (fam, lk) in self.lk.iter().enumerate() {
+            if !lk.active {
                 continue;
             }
-            if let Some(i) = self.lk[fam].inflight.iter().position(|f| f.tid == t[..] && f.addr == from) {
+            if let Some(i) = lk.inflight.iter().position(|f| f.tid == t[..] && f.addr == from) {
                 hit = Some((fam, i));
                 break;
             }
