@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Messages sent in a call while the peer is absent are stored in the open save and are sent when
+  the peer returns, including after a restart.
+- The history of a call is kept from one day to the next.
+- With `/set reopen on`, open calls are reopened at the next start.
+
 ### Fixed
 
 - Cookie authentication with a running tor succeeds, in rooms and for `chat --update`. Previously,
