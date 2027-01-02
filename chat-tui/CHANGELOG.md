@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Cookie authentication with a running tor succeeds, in rooms and for `chat --update`. Previously,
+  it failed with "tor's challenge is malformed".
+- The built-in Tor starts when the temporary folder is world-writable, for example in a container.
+
 ## 0.7.0-beta.1
 
 ### Changed

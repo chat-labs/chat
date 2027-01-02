@@ -28,3 +28,4 @@ chat's JSON interface.
   hex, which was taken as malformed.
 - chat-json's `start` for a new room with an id and no password makes one up in words, as
   without the id, instead of opening it with an empty password.
+- The built-in Tor starts when the temporary folder is world-writable, for example in a container.
