@@ -14,6 +14,8 @@
 - Cookie authentication with a running tor succeeds, in rooms and for `chat --update`. Previously,
   it failed with "tor's challenge is malformed".
 - The built-in Tor starts when the temporary folder is world-writable, for example in a container.
+- A delayed key exchange packet from the previous session no longer interrupts delivery after a
+  rekey. Previously, messages were delayed by up to approximately 70 seconds.
 
 ## 0.7.0-beta.1
 

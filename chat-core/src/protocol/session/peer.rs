@@ -131,8 +131,11 @@ pub(crate) struct Peer {
     pub next_cover: f64,
     /// A frame opened on the current receive chain. Until then a replayed kx can't lock in bad chains.
     pub chain_confirmed: bool,
-    /// Responder: a kx that came before its re-handshake, kept for when that's ready.
-    pub kx_early: bool,
+    /// Responder: the ciphertext of a kx received before its re-handshake, kept until that is ready.
+    pub kx_early: Option<Box<[u8; kem::CT_LEN]>>,
+    /// Responder: the ciphertext of the previous confirmed session. A delayed copy of its kx is
+    /// not valid for the current keys.
+    pub kem_ct_prev: Option<Box<[u8; kem::CT_LEN]>>,
     /// We encapsulated (the lower id): the peer can't read our new chain until it has our kx.
     pub initiator: bool,
     pub caps: Caps,
@@ -205,7 +208,8 @@ impl Peer {
             keygen: 0,
             next_cover: 0.0,
             chain_confirmed: false,
-            kx_early: false,
+            kx_early: None,
+            kem_ct_prev: None,
             initiator: false,
             caps: Caps::default(),
             next_pub: None,
