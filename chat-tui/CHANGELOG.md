@@ -1,28 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 ### Added
-
 - Messages sent in a call while the peer is absent are stored in the open save and are sent when
   the peer returns, including after a restart.
 - The history of a call is kept from one day to the next.
 - With `/set reopen on`, open calls are reopened at the next start.
 
-### Fixed
-
-- Cookie authentication with a running tor succeeds, in rooms and for `chat --update`. Previously,
-  it failed with "tor's challenge is malformed".
-- The built-in Tor starts when the temporary folder is world-writable, for example in a container.
-- A delayed key exchange packet from the previous session no longer interrupts delivery after a
-  rekey. Previously, messages were delayed by up to approximately 70 seconds.
-- A new message no longer receives the id of a recent message. Previously, the recipient discarded
-  such a message as a repeat, and it was reported as delivered.
-
-## 0.7.0-beta.1
-
 ### Changed
-
 - chat-core is released apart from chat now, on the same releases page, each release titled by
   its date. /update with betas on takes the newest of chat's, never chat-core's.
 - With more than one save, the one to open is picked from a list, as chat starts and from
@@ -34,8 +20,14 @@
 - /leave closes a room that's still opening, failed to open or has closed, too.
 
 ### Fixed
-
 - /leave writes the room's kept history before it goes, and says so if the save refused it.
+- Cookie authentication with a running tor succeeds, in rooms and for `chat --update`. Previously,
+  it failed with "tor's challenge is malformed".
+- The built-in Tor starts when the temporary folder is world-writable, for example in a container.
+- A delayed key exchange packet from the previous session no longer interrupts delivery after a
+  rekey. Previously, messages were delayed by up to approximately 70 seconds.
+- A new message no longer receives the id of a recent message. Previously, the recipient discarded
+  such a message as a repeat, and it was reported as delivered.
 
 ## 0.6.1
 
