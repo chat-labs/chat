@@ -38,3 +38,5 @@ chat's JSON interface.
 - The built-in Tor starts when the temporary folder is world-writable, for example in a container.
 - A delayed key exchange packet from the previous session no longer interrupts delivery after a
   rekey. Previously, messages were delayed by up to approximately 70 seconds.
+- A new message no longer receives the id of a recent message. Previously, the recipient discarded
+  such a message as a repeat, and it was reported as delivered.

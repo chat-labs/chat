@@ -53,11 +53,6 @@ pub(super) struct Outgoing {
     sending: bool,
 }
 
-/// A message's id: four random bytes, as hex.
-pub(super) fn gen_mid() -> String {
-    hex::encode(&sodium::random_array::<4>())
-}
-
 /// A part's id: the same whoever splits the message, so a part passed on by several peers is
 /// still shown once.
 pub(super) fn part_mid(mid: &str, i: usize) -> String {
@@ -74,6 +69,16 @@ fn mid_key(mid: &str) -> u32 {
 }
 
 impl Session {
+    /// A new message id. Never one seen lately: peers take a repeated id as a resend, and drop it.
+    pub(super) fn gen_mid(&self) -> String {
+        loop {
+            let mid = hex::encode(&sodium::random_array::<4>());
+            if !self.seen_has(&mid) {
+                return mid;
+            }
+        }
+    }
+
     pub(super) fn seen_has(&self, mid: &str) -> bool {
         self.seen_set.contains(&mid_key(mid))
     }
@@ -231,7 +236,7 @@ impl Session {
         if self.call && self.outbox.len() >= OUTBOX_MAX {
             return Err(CommandError::OutboxFull(OUTBOX_MAX));
         }
-        let mid = gen_mid();
+        let mid = self.gen_mid();
         self.seen_add(&mid);
         let prefix = reply.as_deref().map(|r| self.reply_prefix(r)).unwrap_or_default();
         self.own_seq += 1;
@@ -326,7 +331,7 @@ impl Session {
                 CommandError::NotCompared(name)
             });
         }
-        let mid = gen_mid();
+        let mid = self.gen_mid();
         self.seen_add(&mid);
         let record = format!("pm\t{mid}\t{line}");
         if !self.send_peer(slot, &record) {
