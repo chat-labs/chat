@@ -583,7 +583,7 @@ impl Task {
             let mut streams = std::pin::pin!(tor_hsservice::handle_rend_requests(requests));
             while let Some(req) = streams.next().await {
                 let req: StreamRequest = req;
-                let ok = matches!(req.request(), IncomingStreamRequest::Begin(b) if b.port() == VPORT);
+                let ok = matches!(req.request(), IncomingStreamRequest::Begin(b) if b.port().get() == VPORT);
                 if !ok {
                     let _ = req.reject(End::new_with_reason(EndReason::DONE)).await;
                     continue;
