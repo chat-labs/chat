@@ -1,26 +1,23 @@
-# Starts a release, or a beta, of chat (tui) or chat-core (core): `just prepare` moves the crate's
-# changelog's open sections under the new version and puts it in its Cargo.toml, and this opens
-# them as a "Release TAG" pull request. Merging it starts the Publish workflow, which publishes it
-# once an admin approves.
+# Runs `just prepare` to update a crate's version and changelog, and opens the release pull request.
+# Merging it triggers the Publish workflow.
 #
-# A pull request this workflow's token opens starts no workflows, so CI checks the release commit
-# once it's merged, on main.
+# Pull requests opened with GITHUB_TOKEN trigger no workflows; CI runs on main after the merge.
 name: Prepare release
 
 on:
   workflow_dispatch:
     inputs:
       crate:
-        description: "tui (chat) or core (chat-core)"
+        description: "Crate: tui (chat) or core (chat-core)"
         type: choice
         options: [tui, core]
         required: true
       kind:
-        description: "patch, minor, major or a version (empty: Cargo.toml's, which finishes its betas)"
+        description: "patch, minor, major or an explicit version (empty: version in Cargo.toml)"
         type: string
         default: ""
       beta:
-        description: A beta of it, not the release
+        description: Prepare a beta
         type: boolean
         default: false
 
@@ -37,14 +34,14 @@ env:
 
 jobs:
   prepare:
-    name: Release pull request
+    name: Open release pull request
     if: github.repository == 'chat-labs/chat' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
-      # Every tag too, which numbers the betas.
+      # Full history: beta numbers are derived from tags.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -52,9 +49,9 @@ jobs:
       - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
           tool: just@${{ env.JUST_VERSION }}
-      # Cargo.lock gets the new version offline, from what this fetches.
+      # `just prepare` updates Cargo.lock offline.
       - run: cargo fetch --locked
-      - name: Changelog and version
+      - name: Update version and changelog
         id: prepare
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,7 +63,7 @@ jobs:
           t=$(just prepare "$CRATE" "$@" ${KIND:+"$KIND"})
           echo "$t" | grep -Eqx '(v|chat-core-v)[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?'
           echo "tag=$t" >> "$GITHUB_OUTPUT"
-      - name: Pull request
+      - name: Open pull request
         env:
           GH_TOKEN: ${{ github.token }}
           CRATE: ${{ inputs.crate }}
@@ -78,11 +75,9 @@ jobs:
           git commit -qam "Release $T"
           git push origin "release/$T"
           gh pr create --base main --head "release/$T" --title "Release $T" --body "$(cat <<EOF
-          chat-$CRATE/CHANGELOG.md's open sections under $T's version, and that version in
-          chat-$CRATE/Cargo.toml and Cargo.lock.
+          Updates the version in chat-$CRATE/Cargo.toml and Cargo.lock, and moves the unreleased
+          sections of chat-$CRATE/CHANGELOG.md under it.
 
-          Merging this starts the Publish workflow, which publishes $T as a GitHub release once an
-          admin approves it there (for chat, after building its binaries and checking they
-          reproduce).
+          Merging triggers the Publish workflow, which publishes $T after admin approval.
           EOF
           )"
