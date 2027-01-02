@@ -59,7 +59,7 @@ On Gentoo, for example:
 ```sh
 sudo emerge --ask dev-util/rustup dev-lang/zig-bin app-crypt/minisign dev-util/github-cli
 rustup-init -y --default-toolchain none
-cargo install --locked cargo-zigbuild --version 0.24.1
+cargo install --locked cargo-zigbuild --version 0.25.1
 ```
 
 ## Checks on GitHub

@@ -14,7 +14,6 @@
 //! keys shown here go there as [`Request::MoveKey`]), and closes this one once
 //! [`Session::move_finished`].
 
-use super::messages::gen_mid;
 use super::peer::CodeOk;
 use super::*;
 use crate::protocol::crypto::identity::{self, IdentityKeypair};
@@ -184,7 +183,7 @@ impl Session {
             let list = coming.iter().map(|&s| short_hex(&self.peer(s).id)).collect::<Vec<_>>().join(",");
             let key = hex::encode(&to.key.public);
             for slot in coming {
-                let mid = gen_mid();
+                let mid = self.gen_mid();
                 let rec = format!("mv\t{mid}\t{}\t{}\t{key}\t{list}", to.room, to.password);
                 if self.send_peer(slot, &rec) {
                     self.track(slot, &mid, &rec, None);
@@ -424,7 +423,7 @@ impl Session {
             return;
         }
         p.mv.key_sent = true;
-        let mid = gen_mid();
+        let mid = self.gen_mid();
         let rec = format!("mk\t{mid}\t{}", hex::encode(&key.public));
         if self.send_peer(slot, &rec) {
             self.track(slot, &mid, &rec, None);

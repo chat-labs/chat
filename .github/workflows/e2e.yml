@@ -45,9 +45,9 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
-          tool: just@1.58.0
+          tool: just@1.60.0
       - run: cargo build --locked --bin chat-json --bin chat
       - name: Handshakes, messages, DMs, replies, leaving
         run: just core::interop 4 "$PEER"
@@ -73,9 +73,9 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
-          tool: just@1.58.0
+          tool: just@1.60.0
       - run: cargo build --locked --bin chat-json --bin chat
       - name: Four minutes of rekeys every 30 s, chat-json and chat
         run: just core::interop-rekey 240 "../target/debug/chat --json"

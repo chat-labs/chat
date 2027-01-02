@@ -9,7 +9,6 @@
 //! hashed, and the file is only kept if the hash matches the offer. One file at a time comes from
 //! each sender; others wait their turn.
 
-use super::messages::gen_mid;
 use super::*;
 use crate::protocol::files::{Disk, FILE_CACHE_MAX, FILE_CAP_DEFAULT, FILE_HARD_MAX, FILE_VIEW_MAX, Part, Source};
 use crate::protocol::files::{clean_name, format_duration, format_size};
@@ -557,7 +556,7 @@ impl Session {
 
     fn send_offer(&mut self, slot: usize, i: usize) {
         let e = &self.files.entries[i];
-        let mid = gen_mid();
+        let mid = self.gen_mid();
         let rec = format!(
             "fo\t{mid}\t{}\t{}\t{}\t{}\t{}",
             hex::encode(&e.fid),

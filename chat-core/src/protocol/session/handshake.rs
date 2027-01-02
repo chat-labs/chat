@@ -199,6 +199,12 @@ impl Session {
             p.sendq = std::mem::take(&mut c.sendq);
             p.roomq = std::mem::take(&mut c.roomq);
             p.pending = std::mem::take(&mut c.pending);
+            // Only a confirmed chain proves that the ciphertext belongs to the previous keys.
+            p.kem_ct_prev = if c.chain_confirmed {
+                Some(c.kem_ct.clone())
+            } else {
+                c.kem_ct_prev.take()
+            };
             if c.ok {
                 // The chains kept for the overlap are the last ones known to work. Usually those
                 // are the current ones; but when the handshake before this one never got a frame
@@ -240,9 +246,7 @@ impl Session {
                 p.code_ok = c.code_ok;
                 p.trust = c.trust;
                 p.next_rehello = c.next_rehello;
-                if c.kx_early {
-                    early_kx = Some(c.kem_ct.clone());
-                }
+                early_kx = c.kx_early.take();
             }
         }
         self.peers[slot] = Some(p);
@@ -277,11 +281,15 @@ impl Session {
             return;
         }
         let p = self.peer_mut(slot);
+        // ML-KEM does not report a ciphertext for other keys: it returns a different secret. The
+        // peer cannot read the resulting chain until the correct kx arrives.
+        if p.kem_ct_prev.as_ref().is_some_and(|prev| prev[..] == ct[..]) {
+            return;
+        }
         if p.chain_confirmed {
             // Its kx for a re-handshake can come while ours still waits for a cookie.
             if p.kem_ct[..] != ct[..] {
-                p.kem_ct.copy_from_slice(ct);
-                p.kx_early = true;
+                p.kx_early = Some(Box::new(*ct));
             }
             return;
         }
@@ -643,5 +651,38 @@ pub(super) fn where_str(a: Addr, id: Option<&[u8; 16]>) -> String {
         (Addr::Tor(_), Some(id)) => format!("{} over Tor", short(id)),
         (Addr::Udp(sa), Some(id)) => format!("{} at {sa}", short(id)),
         (Addr::Udp(sa), None) => sa.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::protocol::trust::TrustStore;
+
+    #[test]
+    fn repeated_kx_of_the_previous_session_is_ignored() {
+        let now = Now {
+            secs: 1.0,
+            unix: 1_800_000_000,
+        };
+        let keys = RoomKeys::from_master(&[42; 32]);
+        let mut s = Session::new(SessionConfig::new("SIMROOM234", "bob"), keys, TrustStore::shared(), now);
+        // The lowest id: the peer initiates.
+        let (id, addr) = ([0; 16], Addr::Relay(PeerId([0; 16])));
+        let their_kem = KemKeypair::generate();
+        let (old, _) = kem::encapsulate(s.kem.public()).unwrap();
+        let (new, _) = kem::encapsulate(s.kem.public()).unwrap();
+
+        let (slot, _) = s.do_hello(id, addr, X25519Keypair::generate().public, their_kem.public()).unwrap();
+        s.finish_kem_decap(slot, &old);
+        assert!(s.peer(slot).send.started());
+        s.peer_mut(slot).ok = true;
+        s.peer_mut(slot).chain_confirmed = true;
+
+        let (slot, _) = s.do_hello(id, addr, X25519Keypair::generate().public, their_kem.public()).unwrap();
+        s.finish_kem_decap(slot, &old);
+        assert!(!s.peer(slot).send.started());
+        s.finish_kem_decap(slot, &new);
+        assert!(s.peer(slot).send.started());
     }
 }

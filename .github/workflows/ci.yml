@@ -34,9 +34,9 @@ jobs:
       # The toolchain rust-toolchain.toml names.
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
-          tool: just@1.58.0
+          tool: just@1.60.0
       # Cargo.lock is as the manifests want it: nothing below may change it.
       - run: cargo fetch --locked
       - run: just lint
@@ -50,9 +50,9 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
-          tool: just@1.58.0
+          tool: just@1.60.0
       - run: cargo fetch --locked
       # Every target, so one failing doesn't hide the rest.
       - run: just test --locked --no-fail-fast
@@ -81,13 +81,13 @@ jobs:
       - run: rustup toolchain install
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.16.0
+          version: 0.17.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: windows-gnu
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
-          tool: cargo-zigbuild@0.24.1
+          tool: cargo-zigbuild@0.25.1
       - run: cargo fetch --locked
       - run: cargo-zigbuild clippy --locked --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
       - name: Build the tests
@@ -155,9 +155,9 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.target }}
-      - uses: taiki-e/install-action@3a3daafd3b7f23b8f65d9f5ba2db203fb59b79e2 # v2.90.2
+      - uses: taiki-e/install-action@81b89d44df846439960c6ad4e5581e1a72ab5ba7 # v2.91.16
         with:
-          tool: just@1.58.0
+          tool: just@1.60.0
       - run: just core::android "$TARGET"
         env:
           TARGET: ${{ matrix.target }}

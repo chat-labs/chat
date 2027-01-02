@@ -15,6 +15,13 @@ chat's JSON interface.
   sets it as it starts; chat-json's is chat-core's.
 - chat-json's `suggest`, before `start`: a new room's id and password, made up as `start`
   makes them, for a program to show and let its user change.
+- A call stores unacknowledged messages in an outbox of up to 64 messages and sends them when the
+  peer is present and trusted (`RoomConfig::call`, `RoomConfig::outbox`, `Event::Outbox`,
+  `CommandError::OutboxFull`). A save stores the outbox sealed (`Save::outbox`,
+  `Save::set_outbox`). chat-json reports it in `outbox` and accepts it in `start` with `call`.
+- The history id of a call is derived from the two keys (`IdentityKeypair::contact_id`) instead of
+  the room of the day. The history is the same on each day.
+- Settings store the calls to reopen, identified by the verified key of the peer (`[calls]`).
 
 ### Changed
 
@@ -28,3 +35,8 @@ chat's JSON interface.
   hex, which was taken as malformed.
 - chat-json's `start` for a new room with an id and no password makes one up in words, as
   without the id, instead of opening it with an empty password.
+- The built-in Tor starts when the temporary folder is world-writable, for example in a container.
+- A delayed key exchange packet from the previous session no longer interrupts delivery after a
+  rekey. Previously, messages were delayed by up to approximately 70 seconds.
+- A new message no longer receives the id of a recent message. Previously, the recipient discarded
+  such a message as a repeat, and it was reported as delivered.
