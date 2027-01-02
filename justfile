@@ -131,6 +131,14 @@ _dist-build name:
             export MACOSX_DEPLOYMENT_TARGET=11.0
             RUSTFLAGS="$RUSTFLAGS -C link-arg=-F$PWD/macos-sdk/System/Library/Frameworks -C link-arg=-Wl,-S"
             ;;
+        # The icon and version details, which zig compiles and links.
+        *-windows-*)
+            numbers=$(echo "{{version}}" | sed 's/-.*//' | tr . ,),0
+            mkdir -p target
+            zig rc /:auto-includes none /d "VERSION=\"{{version}}\"" /d "VERSION_NUMBERS=$numbers" \
+                /fo target/chat.res -- chat-tui/windows/chat.rc
+            RUSTFLAGS="$RUSTFLAGS -C link-arg=$PWD/target/chat.res"
+            ;;
     esac
     cargo zigbuild --locked -p chat-tui --profile dist --target "$target"
     mkdir -p dist

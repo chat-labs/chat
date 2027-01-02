@@ -149,7 +149,7 @@ impl Session {
             p.k_sent = 1;
             p.next_k = now + K_EVERY;
             if !self.created && !self.ever_connected {
-                self.note("connected - chat is open");
+                self.note("connected");
                 self.events.push_back(Event::Opened);
             }
             self.net_news(format!(
@@ -550,10 +550,7 @@ impl Session {
                     } else {
                         " before".into()
                     };
-                    notes.push((
-                        Level::Note,
-                        format!("{name} signs with the key you verified{was} - no need to compare codes again"),
-                    ));
+                    notes.push((Level::Note, format!("{name} signs with the key you verified{was}")));
                 }
             }
         } else if let Some(entry) = t.verified_by_nick(&skel).cloned() {

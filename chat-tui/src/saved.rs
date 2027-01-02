@@ -113,7 +113,7 @@ impl App {
             self.overwriting = false;
             return self.say("nothing was opened");
         }
-        self.say("started without the save: chat's defaults, and nothing you change is saved");
+        self.say("save not opened: defaults in use, changes not saved");
         self.begin_start(false);
     }
 
@@ -176,7 +176,7 @@ impl App {
                 match r {
                     Some((save, Ok(()))) => {
                         self.save = Some(*save);
-                        self.say("the save needs your security key from now on: a touch each time, and its PIN where it asks");
+                        self.say("the save now requires your security key");
                     }
                     Some((save, Err(SaveError::KeyPin(why)))) => {
                         self.save = Some(*save);
@@ -1023,7 +1023,7 @@ impl App {
             }
             // It goes up at Start chatting, and can't come down once it's up.
             "sandbox" if !self.onboarding => {
-                self.say(format!("sandbox: {now} - from the next start"));
+                self.say(format!("sandbox: {now} at the next start"));
                 self.autosave();
                 return Ok(());
             }
@@ -1159,7 +1159,7 @@ impl App {
         }
         self.save = Some(save);
         match self.save_all() {
-            Ok(()) => self.say(format!("saved over {name}, which is the save in use from now on")),
+            Ok(()) => self.say(format!("saved to {name}, now the save in use")),
             Err(e) => self.fail(e),
         }
     }
@@ -1169,8 +1169,8 @@ impl App {
         use chat_core::protocol::crypto::passlock::NEEDS_DEVICE;
         let Some(save) = self.save.as_mut() else { return };
         match save.set_factor(NEEDS_DEVICE, on) {
-            Ok(()) if on => self.say("the save only opens on this device from now on"),
-            Ok(()) => self.say("the save opens on any device again"),
+            Ok(()) if on => self.say("save locked to this device"),
+            Ok(()) => self.say("device lock removed"),
             Err(e) => self.fail(e.to_string()),
         }
     }
@@ -1479,11 +1479,7 @@ impl App {
             }
             (Ask::Install(name), _) => {
                 let open = self.save.as_ref().is_some_and(|s| s.name() == name);
-                self.install_cancelled(if open {
-                    "not saved - nothing was written"
-                } else {
-                    "not installed - nothing was written"
-                });
+                self.install_cancelled(if open { "not saved" } else { "not installed" });
             }
             (Ask::UseSave(Some(name)), Some(true)) => self.ask_passphrase(name),
             (Ask::UseSave(None), Some(true)) => {
@@ -1496,7 +1492,7 @@ impl App {
                 }
             }
             (Ask::UseSave(_), Some(false)) => self.install_new(),
-            (Ask::UseSave(_), None) => self.install_cancelled("not installed - nothing was written"),
+            (Ask::UseSave(_), None) => self.install_cancelled("not installed"),
             (Ask::InstallFirst(f), Some(true)) => {
                 self.pending_factor = Some(f);
                 if let Err(e) = self.install_command("") {
@@ -1505,20 +1501,20 @@ impl App {
             }
             (Ask::InstallFirst(f), _) => {
                 let label = chat_core::net::settings::PAGE.iter().find(|r| r.name == f).map_or(f, |r| r.label);
-                self.say(format!("{label}: off - nothing was installed"));
+                self.say(format!("{label}: off"));
             }
             (Ask::DeviceLock(on), Some(true)) => self.device_lock_now(on),
-            (Ask::DeviceLock(_), _) => self.say("the device lock is as it was"),
+            (Ask::DeviceLock(_), _) => self.say("device lock unchanged"),
             (Ask::File(..) | Ask::Move | Ask::MoveAsked(_), _) => {}
             (Ask::Overwrite(name), Some(true)) => {
                 self.overwriting = true;
                 self.ask_passphrase(name);
             }
-            (Ask::Overwrite(_), _) => self.say("not saved - nothing was written"),
+            (Ask::Overwrite(_), _) => self.say("not saved"),
             (Ask::TorGuards, Some(true)) => {
                 let _ = self.settings.set("torguards", "on");
                 self.autosave();
-                self.say("Keep tor's guards: on - kept in the save once chat's own tor has connected, from when it stops");
+                self.say("Keep tor's guards: on; saved when Tor stops");
             }
             (Ask::TorGuards, _) => self.say("Keep tor's guards: off"),
             (Ask::Factor("securitykey", true), Some(true)) => self.register_key(None),
@@ -1537,7 +1533,7 @@ impl App {
             }
             (Ask::Factor(f, _), _) => {
                 let label = chat_core::net::settings::PAGE.iter().find(|r| r.name == f).map_or(f, |r| r.label);
-                self.say(format!("{label}: as it was"));
+                self.say(format!("{label}: unchanged"));
             }
         }
     }
@@ -1586,7 +1582,7 @@ impl App {
         let Some(save) = &self.save else { return };
         // Argon2id runs twice here, a few seconds; it's rare enough to wait for.
         match save.set_shadow(pass) {
-            Ok(()) => self.say("shadow passphrase set: typed instead of the save's own, it opens a decoy in its place"),
+            Ok(()) => self.say("shadow passphrase set"),
             Err(e) => self.fail(format!("no shadow passphrase was set: {e}")),
         }
     }
@@ -1607,7 +1603,7 @@ impl App {
         let Some(save) = self.save.as_mut() else { return };
         let r = save.confirm_code(code).and_then(|()| save.set_factor(NEEDS_CODE, true));
         match r {
-            Ok(()) => self.say("the save asks for your authenticator app's code as well as its passphrase from now on"),
+            Ok(()) => self.say("the save now requires an authenticator code"),
             Err(e) => {
                 self.fail(format!("not turned on: {e}"));
                 self.ask_new_code();

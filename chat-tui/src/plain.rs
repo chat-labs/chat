@@ -145,10 +145,7 @@ pub fn open_save(saves: &Saves, name: Option<&str>) -> Opened {
 
 /// The saves, numbered, then a number or name typed in. None for none.
 fn pick(list: &[chat_core::net::saves::SaveInfo]) -> Option<String> {
-    println!(
-        "chat: /install made {} saves here, each sealed with its own passphrase:",
-        list.len()
-    );
+    println!("chat: {} saves:", list.len());
     for (i, s) in list.iter().enumerate() {
         let holds = match (s.settings, s.key) {
             (true, true) => "settings and key",
@@ -282,16 +279,10 @@ pub fn ask_start(app: &mut App, route_chosen: bool) -> Option<()> {
         }
     }
     if !route_chosen && tty {
-        println!("how should chat reach people?");
-        println!(
-            "  [1] Tor (recommended): onion services, which hide your IP address from peers and everyone else. Connecting takes longer"
-        );
-        println!(
-            "  [2] UDP: straight to peers, found through the BitTorrent DHT (IPv4 and IPv6), your LAN and a router port mapping. Peers see your IP address"
-        );
-        println!(
-            "either way, public Nostr relays carry the traffic, encrypted and padded, when the route can't, and UDP and Tor members meet there (--nostr off turns them off)"
-        );
+        println!("routing:");
+        println!("  [1] Tor (recommended): hides your IP address from peers; slower to connect");
+        println!("  [2] UDP: direct connections, with DHT and LAN discovery; peers see your IP address");
+        println!("public Nostr relays carry encrypted traffic when the route fails (--nostr off disables them)");
         let pick = read_line("routing [1/2, Enter = 1]: ", false)?;
         let mode = if pick.trim() == "2" { "udp" } else { "tor" };
         let _ = app.settings.set("routing", mode);
@@ -381,7 +372,7 @@ fn print_new(app: &mut App, p: &mut Printed) {
                 if ansi {
                     print_picture(t, *num);
                 } else {
-                    println!("* file {num} came, but showing a picture needs a terminal with colour - :download {num} saves it");
+                    println!("* file {num}: picture display requires a colour terminal; :download {num} saves it");
                 }
             }
         }

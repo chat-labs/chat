@@ -645,7 +645,7 @@ impl App {
             return;
         }
         match state(r, &f, self.file_limit()) {
-            St::Coming | St::Queued => self.say("on its way - it's shown here once it's come"),
+            St::Coming | St::Queued => self.say("downloading"),
             St::Mine => self.say("it can't be shown - it's changed since you offered it, or isn't offered any more"),
             St::Broken => self.say("chat can't show it - d saves it"),
             _ if self.needs_anyway(r, &f) => self.file_ask(FileAsk::Show, num, Modal::Picture(num)),

@@ -268,10 +268,7 @@ fn run_update(args: &Args) -> i32 {
         route_chosen |= *name == "routing";
     }
     if sealed && !route_chosen {
-        eprintln!(
-            "chat: not updating - what /install saved stays sealed, and with it the routing to download by: \
-             CHAT_INSTALL_PASSWORD opens it, or --routing chooses one"
-        );
+        eprintln!("chat: update failed: the save is sealed. Set CHAT_INSTALL_PASSWORD or --routing");
         return 1;
     }
     let (betas, over_tor) = (s.on("betas"), route_chosen && s.get("routing") == "tor");
@@ -301,12 +298,12 @@ fn run_update(args: &Args) -> i32 {
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
             if !tor.ready() {
-                return Err("no tor to download through - not updating".to_string());
+                return Err("update failed: Tor is not connected".to_string());
             }
             proxy = Some(update::tor_proxy(tor).await.map_err(|e| e.to_string())?);
         }
         println!(
-            "chat: checking GitHub for a newer release{} (v{} here){}...",
+            "chat: checking for a newer release{} (installed: v{}){}",
             if betas { " or beta" } else { "" },
             update::version(),
             if over_tor { " through Tor" } else { "" }

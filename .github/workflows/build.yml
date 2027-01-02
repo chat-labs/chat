@@ -16,6 +16,7 @@ on:
       - rust-toolchain.toml
       - .cargo/**
       - macos-sdk/**
+      - chat-tui/windows/**
       - justfile
       - .github/workflows/build.yml
   schedule:

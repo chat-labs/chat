@@ -465,9 +465,9 @@ impl Session {
             return;
         }
         self.warned_lonely = true;
-        self.note("nobody has answered for this session yet - check the id and password with whoever shared them, or they may not have started their app yet");
+        self.note("no peer has answered; check the session id and password");
         if self.mode == RouteMode::Tor {
-            self.note("through Tor, publishing and finding onion services takes a minute or two; the Nostr relays find members faster");
+            self.note("onion service publication and discovery take 1 to 2 minutes");
         }
         if self.nostr == NostrMode::Off {
             self.note(match self.mode {

@@ -40,13 +40,14 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-# The device lock (NCrypt and DPAPI) and security keys (webauthn.dll).
+# The device id (the registry), the device lock (NCrypt and DPAPI) and security keys (webauthn.dll).
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
     "Win32_Networking_WindowsWebServices",
     "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

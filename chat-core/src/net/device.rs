@@ -34,16 +34,33 @@ pub fn machine_id() -> Option<String> {
 
 #[cfg(windows)]
 fn windows_machine_guid() -> Option<String> {
-    // The 64-bit registry view, so a 32-bit build reads the same value.
-    let out = std::process::Command::new("reg")
-        .args(["query", r"HKLM\SOFTWARE\Microsoft\Cryptography", "/v", "MachineGuid", "/reg:64"])
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    text.lines()
-        .find(|l| l.trim_start().starts_with("MachineGuid"))
-        .and_then(|l| l.split_whitespace().last())
-        .map(str::to_string)
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6464KEY, RegGetValueW};
+    use windows_sys::core::w;
+
+    // A GUID is 36 characters; a longer value fails with ERROR_MORE_DATA.
+    let mut buf = [0u16; 128];
+    let mut bytes = size_of_val(&buf) as u32;
+    // SAFETY: the strings are NUL-terminated, and buf holds the `bytes` bytes it's said to.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!(r"SOFTWARE\Microsoft\Cryptography"),
+            w!("MachineGuid"),
+            // The 64-bit registry view, so a 32-bit build reads the same value.
+            RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let len = buf.iter().position(|&c| c == 0)?;
+    let guid = String::from_utf16(&buf[..len]).ok()?;
+    let guid = guid.trim();
+    (!guid.is_empty()).then(|| guid.to_string())
 }
 
 /// What locks a save to this device: a secret only this device can unseal again. On Linux that's
