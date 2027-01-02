@@ -848,7 +848,8 @@ mod tests {
         chmod(&base, 0o700);
         chmod(&shared.0, 0o777);
         let ok = |ours| {
-            let c = config(&PrivateDir(base.clone(), ours), &Bridges::default()).unwrap();
+            let dir = PrivateDir(base.clone(), ours);
+            let c = config(&dir, &Bridges::default()).unwrap();
             c.fs_mistrust().check_directory(&state).is_ok()
         };
         assert!(ok(true));
