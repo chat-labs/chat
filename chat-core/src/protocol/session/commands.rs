@@ -190,7 +190,7 @@ impl Session {
                 }
             ));
         } else {
-            self.note(format!("{name} isn't ignored any more - what they say shows from now on"));
+            self.note(format!("{name} is no longer ignored"));
         }
         self.peer_changed(slot);
         Ok(Outcome::Done)

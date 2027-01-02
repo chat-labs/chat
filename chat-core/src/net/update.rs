@@ -730,8 +730,8 @@ fn check(betas: bool, proxy: Option<&str>) -> Result<String, String> {
         let _ = std::fs::remove_file(&tmp_bin);
         return Err(format!("verified {tag} but could not replace the executable (permissions?)"));
     }
-    stage(AT_DONE, format!("Installed {tag} - restart chat to run it"));
-    Ok(format!("installed {tag} (signature and SHA-256 verified) - restart chat to run it"))
+    stage(AT_DONE, format!("Installed {tag}. Restart required"));
+    Ok(format!("installed {tag}; restart required"))
 }
 
 fn check_and_finish(betas: bool, proxy: Option<&str>) {

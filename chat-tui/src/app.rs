@@ -774,7 +774,7 @@ impl App {
                 self.console(
                     true,
                     format!(
-                        "update: checking GitHub for a newer release{} (v{} here)...",
+                        "update: checking for a newer release{} (installed: v{})",
                         if betas { " or beta" } else { "" },
                         update::version()
                     ),
@@ -1369,7 +1369,7 @@ impl App {
                                 "/invite copies it. Compare verify codes with each person who joins (/verify NAME).",
                             );
                         } else {
-                            r.note(Level::Note, format!("joining {} - it opens once someone answers", info.room));
+                            r.note(Level::Note, format!("joining {}", info.room));
                         }
                         r.info = Some(info);
                         r.state = RoomState::Open(room);
@@ -1833,12 +1833,12 @@ impl App {
                     PromptKind::Unlock(_) | PromptKind::Code => self.unlock_skipped(),
                     PromptKind::Install(_) => {
                         self.pending_factor = None;
-                        self.say("not installed - nothing was written");
+                        self.say("not installed");
                     }
                     PromptKind::Uninstall(name) => self.say(format!("{name} is kept")),
                     PromptKind::KeyPin(Some(_)) => {
                         self.pending_pass = None;
-                        self.say("started without the save: chat's defaults, and nothing you change is saved");
+                        self.say("save not opened: defaults in use, changes not saved");
                         self.begin_start(false);
                     }
                     PromptKind::KeyPin(None) => self.say("no security key was registered"),
@@ -1958,7 +1958,7 @@ impl App {
                 KeyCode::Char('k') | KeyCode::Up if at > 0 => self.modal = Some(Modal::Link { links, at: at - 1 }),
                 KeyCode::Char('y') => {
                     crate::notify::open_link(chat_core::protocol::text::link_target(&links[at].0));
-                    self.say("opened in your browser - it reaches the site directly, not through chat's Tor or relays");
+                    self.say("link opened in the browser");
                 }
                 KeyCode::Char('c') => {
                     self.copy_for_a_while(&chat_core::protocol::text::link_target(&links[at].0), false);
@@ -1979,7 +1979,7 @@ impl App {
             Modal::Update => match k.code {
                 KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => {
                     if chat_core::net::update::view().running {
-                        self.say("the update keeps running - /update shows it again");
+                        self.say("update running; /update shows it");
                     }
                 }
                 _ => self.modal = Some(Modal::Update),
@@ -2184,7 +2184,7 @@ impl App {
             "copyid" => match self.room().and_then(|r| r.info.as_ref()).map(|i| i.room.clone()) {
                 Some(id) => {
                     self.copy_for_a_while(&id, true);
-                    self.say("the room's id is copied - it comes off the clipboard in 30 seconds");
+                    self.say("room id copied; the clipboard clears in 30 seconds");
                     Ok(())
                 }
                 None => Err("no room is open here".into()),
@@ -2207,13 +2207,13 @@ impl App {
                 "tor" => {
                     self.base.route.mode = RouteMode::Tor;
                     self.setting_changed("routing", "tor");
-                    self.say("rooms you open from now on go through Tor: private, a minute or two to connect");
+                    self.say("new rooms use Tor");
                     Ok(())
                 }
                 "direct" => {
                     self.base.route.mode = RouteMode::Direct;
                     self.setting_changed("routing", "udp");
-                    self.say("rooms you open from now on go direct: faster, but they show your IP address to peers");
+                    self.say("new rooms use direct routing; peers see your IP address");
                     Ok(())
                 }
                 _ => Err(format!(
@@ -2233,7 +2233,7 @@ impl App {
                     };
                 let row = if arg == "on" { "fallback" } else { arg };
                 self.setting_changed("nostr", row);
-                self.say("rooms you open from now on use that");
+                self.say("relay setting applies to new rooms");
                 Ok(())
             }
             "fast" | "limit" | "noise" | "downloads" => {

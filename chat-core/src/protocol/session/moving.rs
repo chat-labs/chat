@@ -492,9 +492,9 @@ impl Session {
         let name = self.peer_name(slot);
         let was = &self.moving.came_with[i].1;
         let text = if *was == self.peer(slot).nick {
-            format!("{name} came along from the room you moved from, where you compared verify codes - no need to compare them again")
+            format!("{name} moved from the previous room; verify code already compared")
         } else {
-            format!("{name} is {was} from the room you moved from, where you compared verify codes - no need to compare them again")
+            format!("{name} is {was} from the previous room; verify code already compared")
         };
         self.note(text);
     }

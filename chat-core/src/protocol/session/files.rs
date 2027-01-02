@@ -348,7 +348,7 @@ impl Session {
                 if held == 1 { "" } else { "s" }
             ));
         } else if sent == 0 {
-            self.note("nobody else is here yet - it's offered to whoever joins");
+            self.note("no peers online; the file is offered to peers that join");
         }
         if self.files.entries[i].image {
             self.note(format!(
@@ -434,7 +434,7 @@ impl Session {
                 }
                 e.also_show = true;
                 self.files.changed = true;
-                self.note(format!("file {num} is on its way to be saved, and is shown too once it's here"));
+                self.note(format!("file {num}: downloading, to be saved and shown"));
                 return Ok(Outcome::Done);
             }
         } else {
@@ -447,7 +447,7 @@ impl Session {
                 e.also_save = true;
                 e.save_dir = want;
                 self.files.changed = true;
-                self.note(format!("file {num} is on its way to be shown, and is saved too once it's here"));
+                self.note(format!("file {num}: downloading, to be shown and saved"));
                 return Ok(Outcome::Done);
             }
             if want.is_none() && e.saved.is_some() {
@@ -471,7 +471,7 @@ impl Session {
                         e.why.clear();
                         let at = e.saved.clone().unwrap_or_default();
                         self.files.changed = true;
-                        self.note(format!("saved file {num} to {at}, from the copy already here"));
+                        self.note(format!("saved file {num} to {at} (local copy)"));
                         return Ok(Outcome::Done);
                     }
                     Local::Failed(why) => return bad(why),

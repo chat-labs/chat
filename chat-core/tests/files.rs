@@ -263,7 +263,7 @@ fn a_picture_is_shown_and_then_saved_without_fetching_again() {
     fetch(&mut net, b, num, false);
     net.run(0.1);
     assert_eq!(saved.lock().unwrap()["Downloads/cat.png"], data);
-    assert!(net.nodes[b].notices().iter().any(|n| n.contains("from the copy already here")));
+    assert!(net.nodes[b].notices().iter().any(|n| n.contains("(local copy)")));
     net.run(3.0);
     assert_eq!(net.nodes[a].s.files()[0].sent_count, sent_before);
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- The Windows binary has an icon and version information.
+
+### Changed
+- The Windows device id is read through the registry API. Previously, `reg.exe` was started to read
+  it. The id is unchanged.
+- Status messages are shorter. Warnings and confirmation dialogs are unchanged.
+
 ## 0.7.0
 
 ### Added

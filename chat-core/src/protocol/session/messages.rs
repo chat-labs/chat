@@ -296,7 +296,7 @@ impl Session {
             }
             self.note(format!("not sent to {names}: compare verify codes first"));
         } else if to == 0 && self.call {
-            self.note("they aren't here: it waits for them, and goes once they are");
+            self.note("peer offline; message queued");
         } else if to == 0 {
             self.note("nobody else is here yet, message not delivered");
         }

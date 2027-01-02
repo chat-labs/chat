@@ -26,6 +26,9 @@ chat's JSON interface.
 ### Changed
 
 - `/update`, with betas on, takes the newest of chat's releases, not chat-core's.
+- The Windows device id is read through the registry API. Previously, `reg.exe` was started to read
+  it. The id is unchanged.
+- Notices of routine events are shorter.
 
 ### Fixed
 
