@@ -75,8 +75,14 @@ pub(crate) fn private_dir() -> std::io::Result<PathBuf> {
 
 /// Tor's configuration: its folders, onion addresses allowed, onion keys in memory only, and the
 /// bridges.
-fn config(base: &Path, bridges: &Bridges) -> Result<TorClientConfig, String> {
+fn config(dir: &PrivateDir, bridges: &Bridges) -> Result<TorClientConfig, String> {
+    let PrivateDir(base, ours) = dir;
     let mut b = TorClientConfigBuilder::from_directories(base.join("state"), base.join("cache"));
+    // A folder we made is only ours to read, even where the one it's in is anyone's to write (a
+    // container's /tmp). It's still checked itself, and one the user chose is checked all the way up.
+    if let (true, Some(parent)) = (*ours, base.parent()) {
+        b.storage().permissions().ignore_prefix(parent);
+    }
     b.address_filter().allow_onion_addrs(true);
     b.storage().keystore().primary().kind(tor_config::ExplicitOrAuto::Explicit(
         tor_keymgr::config::ArtiKeystoreKind::Ephemeral,
@@ -243,7 +249,7 @@ impl Tor {
         };
         let dir = PrivateDir(base, owned);
         let client = TorClient::builder()
-            .config(config(&dir.0, bridges)?)
+            .config(config(&dir, bridges)?)
             .create_unbootstrapped()
             .map_err(|e| format!("can't start Tor: {e}"))?;
         let c = client.clone();
@@ -282,7 +288,7 @@ impl Tor {
     pub fn set_bridges(&self, bridges: &Bridges) -> Result<(), String> {
         match &self.backend {
             Backend::BuiltIn(c, dir) => c
-                .reconfigure(&config(&dir.0, bridges)?, tor_config::Reconfigure::AllOrNothing)
+                .reconfigure(&config(dir, bridges)?, tor_config::Reconfigure::AllOrNothing)
                 .map_err(|e| format!("Tor won't take them: {e}")),
             Backend::Running(..) => Err("chat is using a running tor, whose bridges are set in its own torrc".into()),
         }
@@ -828,6 +834,32 @@ impl Task {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn our_own_folder_works_where_anyone_can_write() {
+        use std::os::unix::fs::PermissionsExt;
+        let chmod = |p: &Path, mode| std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode)).unwrap();
+        let shared = PrivateDir(private_dir().unwrap(), true);
+        let base = shared.0.join("tor");
+        let state = base.join("state");
+        std::fs::create_dir_all(&state).unwrap();
+        chmod(&state, 0o700);
+        chmod(&base, 0o700);
+        chmod(&shared.0, 0o777);
+        let ok = |ours| {
+            let c = config(&PrivateDir(base.clone(), ours), &Bridges::default()).unwrap();
+            c.fs_mistrust().check_directory(&state).is_ok()
+        };
+        assert!(ok(true));
+        // `ours` deletes the folder when dropped.
+        std::fs::create_dir_all(&state).unwrap();
+        chmod(&state, 0o700);
+        chmod(&base, 0o700);
+        assert!(!ok(false), "a folder the user chose is checked all the way up");
+        chmod(&base, 0o777);
+        assert!(!ok(true), "our folder itself is still checked");
+    }
 
     #[test]
     fn state_packs_and_unpacks_inside_its_folder_only() {

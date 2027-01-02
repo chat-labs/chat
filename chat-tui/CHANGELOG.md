@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Logging in to a running tor with its cookie works, in rooms and for `chat --update`: it was
+  refused with "tor's challenge is malformed".
+- chat's own Tor starts where the temporary folder is anyone's to write, as in a container.
+
 ## 0.7.0-beta.1
 
 ### Changed
